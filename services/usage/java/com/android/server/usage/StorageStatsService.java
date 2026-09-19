@@ -274,7 +274,15 @@ public class StorageStatsService extends IStorageStatsManager.Stub {
 
             // Since 1TB devices can actually have either 1000GB or 1024GB,
             // get the block device size and do just a small rounding if any at all
-            final long totalBytes = mStorage.getInternalStorageBlockDeviceSize();
+            long totalBytes = 0;
+            try {
+                totalBytes = mStorage.getInternalStorageBlockDeviceSize();
+            } catch (Exception e) {
+                // If we fail to get the block device size (e.g. userdata is a bind-mounted directory),
+                // gracefully fallback to the userspace size to prevent crashing the caller.
+                return FileUtils.roundStorageSize(roundedUserspaceBytes);
+            }
+
             final long totalBytesRounded = FileUtils.roundStorageSize(totalBytes);
             // If the storage size is 997GB-999GB, round it to a 1000GB to show
             // 1TB in UI instead of 0.99TB. Same for 2TB, 4TB, 8TB etc.
