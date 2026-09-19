@@ -3657,7 +3657,18 @@ class StorageManagerService extends IStorageManager.Stub
     @Override
     public long getInternalStorageBlockDeviceSize() throws RemoteException {
         if (mInternalStorageSize == 0) {
-            mInternalStorageSize = mVold.getStorageSize();
+            final IVold vold = mVold;
+            if (vold == null) {
+                Slog.w(TAG, "vold is not connected; cannot get internal storage size");
+                return -1;
+            }
+            try {
+                final long size = vold.getStorageSize();
+                mInternalStorageSize = size > 0 ? size : -1;
+            } catch (ServiceSpecificException e) {
+                Slog.w(TAG, "Failed to get internal storage block device size from vold", e);
+                mInternalStorageSize = -1;
+            }
         }
 
         return mInternalStorageSize;
