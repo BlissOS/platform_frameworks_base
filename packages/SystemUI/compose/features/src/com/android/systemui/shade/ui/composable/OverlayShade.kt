@@ -55,6 +55,7 @@ import com.android.mechanics.compose.modifier.motionDriver
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
+import com.android.systemui.shade.shared.model.ShadePanelAnchor
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
 import com.android.systemui.shade.ui.ShadeColors.shadePanelScrimBehind
 import com.android.systemui.shade.ui.composable.OverlayShade.Colors
@@ -80,11 +81,13 @@ fun ContentScope.OverlayShade(
     val isFullWidth = LocalSceneContainerPreloadedResources.current.isFullWidthShade
     val panelSpec = rememberShadeExpansionMotion(isFullWidth)
     val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
+    val anchorBottom = !isFullWidth && ShadePanelAnchor.isBottom
     val panelAlignment =
         when {
             isFullWidth -> Alignment.TopCenter
-            alignmentOnWideScreens == Alignment.End -> Alignment.TopEnd
-            else -> Alignment.TopStart
+            alignmentOnWideScreens == Alignment.End ->
+                if (anchorBottom) Alignment.BottomEnd else Alignment.TopEnd
+            else -> if (anchorBottom) Alignment.BottomStart else Alignment.TopStart
         }
 
     Box(modifier) {

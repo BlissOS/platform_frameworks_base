@@ -516,6 +516,23 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         }
 
         @Override
+        public void toggleNotificationPanelOnDisplay(int displayId) {
+            verifyCallerAndClearCallingIdentityPostMain("toggleNotificationPanelOnDisplay", () -> {
+                mShadeExpansionTargetDisplayInteractor.setExpansionIntentForNotificationElement(
+                        displayId);
+                mCommandQueue.toggleNotificationsPanel();
+            });
+        }
+
+        @Override
+        public void toggleQuickSettingsPanelOnDisplay(int displayId) {
+            verifyCallerAndClearCallingIdentityPostMain("toggleQuickSettingsPanelOnDisplay", () -> {
+                mShadeExpansionTargetDisplayInteractor.setExpansionIntentForQsElement(displayId);
+                mCommandQueue.toggleQuickSettingsPanel();
+            });
+        }
+
+        @Override
         public void onSleepEvent(MotionEvent event) {
             verifyCallerAndClearCallingIdentity("onSleepEvent", () -> {
                 mHandler.post(() -> {

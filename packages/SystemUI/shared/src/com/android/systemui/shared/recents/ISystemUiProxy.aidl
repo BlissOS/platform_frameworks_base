@@ -212,5 +212,15 @@ interface ISystemUiProxy {
      */
     oneway void onSleepEvent(in MotionEvent event) = 63;
 
-    // Next id = 64
+    /**
+     * Toggles the notification panel on the given display, e.g. from a taskbar tray button.
+     */
+    oneway void toggleNotificationPanelOnDisplay(int displayId) = 64;
+
+    /**
+     * Toggles the quick settings panel on the given display, e.g. from a taskbar tray button.
+     */
+    oneway void toggleQuickSettingsPanelOnDisplay(int displayId) = 65;
+
+    // Next id = 66
 }
