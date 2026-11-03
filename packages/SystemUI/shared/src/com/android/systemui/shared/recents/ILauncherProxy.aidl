@@ -171,4 +171,10 @@ oneway interface ILauncherProxy {
      * Sent when contextual search has been invoked with the given entrypoint and config.
      */
     void invokeContextualSearch(int entryPoint, in ContextualSearchConfig config) = 40;
+
+    /**
+     * Sent when the status bar's slot icons change, for a taskbar tray. See
+     * {@link StatusBarIconsBundle} for the keys.
+     */
+    void onStatusBarIconsChanged(in Bundle icons) = 41;
 }

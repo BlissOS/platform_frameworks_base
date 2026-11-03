@@ -40,6 +40,7 @@ import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector
 import com.android.systemui.statusbar.phone.AutoHideControllerStore
 import com.android.systemui.statusbar.phone.CentralSurfacesCommandQueueCallbacks
 import com.android.systemui.statusbar.phone.MultiDisplayAutoHideControllerStore
+import com.android.systemui.statusbar.phone.ui.LauncherStatusIconsForwarder
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
 import dagger.Binds
 import dagger.Module
@@ -115,6 +116,11 @@ interface StatusBarPhoneModule {
     fun orchestratorStoreAsCoreStartable(
         multiDisplay: MultiDisplayStatusBarOrchestratorStore
     ): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(LauncherStatusIconsForwarder::class)
+    fun launcherStatusIconsForwarder(impl: LauncherStatusIconsForwarder): CoreStartable
 
     companion object {
 

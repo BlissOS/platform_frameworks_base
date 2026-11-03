@@ -30,6 +30,7 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
+import android.util.Pair;
 import android.view.ViewGroup;
 
 import androidx.annotation.DrawableRes;
@@ -78,6 +79,7 @@ public class StatusBarIconControllerImpl implements Tunable,
 
     private final StatusBarIconList mStatusBarIconList;
     private final ArrayList<IconManager> mIconGroups = new ArrayList<>();
+    private final ArrayList<Runnable> mIconListListeners = new ArrayList<>();
     private final ArraySet<String> mIconHideList = new ArraySet<>();
     private final StatusBarPipelineFlags mStatusBarPipelineFlags;
     private final Context mContext;
@@ -240,6 +242,44 @@ public class StatusBarIconControllerImpl implements Tunable,
         boolean hidden = mIconHideList.contains(slot);
 
         mIconGroups.forEach(l -> l.onIconAdded(viewIndex, slot, hidden, holder));
+        notifyIconListChanged();
+    }
+
+    /** Runs {@code listener} after any slot icon is added, changed or removed. */
+    public void addIconListListener(Runnable listener) {
+        mIconListListeners.add(listener);
+    }
+
+    /** Stops calling a listener added with {@link #addIconListListener}. */
+    public void removeIconListListener(Runnable listener) {
+        mIconListListeners.remove(listener);
+    }
+
+    private void notifyIconListChanged() {
+        for (Runnable listener : mIconListListeners) {
+            listener.run();
+        }
+    }
+
+    /**
+     * The visible icons of slots that aren't on the icon hide list, in status bar order. Wi-Fi,
+     * mobile and other bindable icons are drawn by their own view models and aren't included.
+     */
+    public List<Pair<String, StatusBarIcon>> getVisibleSlotIcons() {
+        List<Pair<String, StatusBarIcon>> icons = new ArrayList<>();
+        for (Slot slot : mStatusBarIconList.getSlots()) {
+            if (mIconHideList.contains(slot.getName())) {
+                continue;
+            }
+            for (StatusBarIconHolder holder : slot.getHolderListInViewOrder()) {
+                StatusBarIcon icon = holder.getIcon();
+                if (holder.getType() == StatusBarIconHolder.TYPE_ICON && holder.isVisible()
+                        && icon != null && icon.visible) {
+                    icons.add(new Pair<>(slot.getName(), icon));
+                }
+            }
+        }
+        return icons;
     }
 
     void addBindableIcon(BindableIcon icon) {
@@ -428,6 +468,7 @@ public class StatusBarIconControllerImpl implements Tunable,
         int viewIndex = mStatusBarIconList.getViewIndex(slot, tag);
         mStatusBarIconList.removeIcon(slot, tag);
         mIconGroups.forEach(l -> l.onRemoveIcon(viewIndex));
+        notifyIconListChanged();
     }
 
     private void removeAllIconsForExternalSlot(String slotName) {
@@ -454,11 +495,13 @@ public class StatusBarIconControllerImpl implements Tunable,
             slot.removeForTag(holder.getTag());
             mIconGroups.forEach(l -> l.onRemoveIcon(viewIndex));
         }
+        notifyIconListChanged();
     }
 
     private void handleSet(String slotName, StatusBarIconHolder holder) {
         int viewIndex = mStatusBarIconList.getViewIndex(slotName, holder.getTag());
         mIconGroups.forEach(l -> l.onSetIconHolder(viewIndex, holder));
+        notifyIconListChanged();
     }
 
     /**  */
