@@ -55,6 +55,7 @@ import com.android.mechanics.compose.modifier.motionDriver
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
+import com.android.systemui.shade.shared.model.RetroUiStyle
 import com.android.systemui.shade.shared.model.ShadePanelAnchor
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
 import com.android.systemui.shade.ui.ShadeColors.shadePanelScrimBehind
@@ -236,6 +237,7 @@ object OverlayShade {
         @Composable
         @ReadOnlyComposable
         fun panelBackground(transparencyEnabled: Boolean): Color {
+            if (RetroUiStyle.isKitKat) return Color(RetroUiStyle.kitKatPanelColor)
             return Color(
                 shadePanel(
                     context = LocalContext.current,

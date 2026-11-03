@@ -94,6 +94,8 @@ import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpNotifica
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.qs.panels.ui.compose.EditMode
+import com.android.systemui.qs.panels.ui.compose.KitKatQuickSettingsHeader
+import com.android.systemui.qs.panels.ui.compose.KitKatTileList
 import com.android.systemui.qs.panels.ui.compose.TileDetails
 import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar
@@ -107,6 +109,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
+import com.android.systemui.shade.shared.model.RetroUiStyle
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShade
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
@@ -374,15 +377,20 @@ private fun ContentScope.QuickSettingsLayout(
 
         val toolbarViewModel =
             rememberViewModel("QuickSettingsLayout") { toolbarViewModelFactory.create() }
+        val kitKat = RetroUiStyle.isKitKat
 
-        Toolbar(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight)
-                    .sysuiResTag("quick_settings_toolbar"),
-            viewModel = toolbarViewModel,
-            isFullyVisible = { layoutState.isIdle(contentKey) },
-        )
+        if (kitKat) {
+            KitKatQuickSettingsHeader()
+        } else {
+            Toolbar(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight)
+                        .sysuiResTag("quick_settings_toolbar"),
+                viewModel = toolbarViewModel,
+                isFullyVisible = { layoutState.isIdle(contentKey) },
+            )
+        }
 
         VerticalSeparator(QuickSettingsShade.Dimensions.ToolbarBottomPadding)
 
@@ -479,11 +487,27 @@ private fun ContentScope.QuickSettingsLayout(
             VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
 
             GridAnchor()
-            TileGrid(
-                viewModel = qsContainerViewModel.tileGridViewModel,
-                modifier = Modifier.fillMaxWidth(),
-                enableRevealEffect = TileRevealFlag.isEnabled,
-            )
+            if (kitKat) {
+                KitKatTileList(
+                    viewModel = qsContainerViewModel.tileGridViewModel,
+                    listening = { true },
+                )
+                VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
+                // Settings, power and edit stay reachable under the KitKat rows.
+                Toolbar(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight),
+                    viewModel = toolbarViewModel,
+                    isFullyVisible = { layoutState.isIdle(contentKey) },
+                )
+            } else {
+                TileGrid(
+                    viewModel = qsContainerViewModel.tileGridViewModel,
+                    modifier = Modifier.fillMaxWidth(),
+                    enableRevealEffect = TileRevealFlag.isEnabled,
+                )
+            }
 
             val buildNumberViewModel =
                 rememberViewModel("QuickSettingsShadeOverlay.BuildNumber") {

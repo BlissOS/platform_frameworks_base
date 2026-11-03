@@ -14,8 +14,8 @@ import android.os.SystemProperties
 /**
  * Where the floating Dual Shade panels open on wide screens.
  *
- * `persist.retro.panel_anchor=bottom_end` opens them above a bottom tray (tablet system bar)
- * instead of under the top status bar. Read once per process; changing it restarts SystemUI.
+ * `persist.retro.panel_anchor=bottom_end` opens them above a bottom tray (tablet system bar) instead
+ * of under the top status bar. Read once per process; changing it restarts SystemUI.
  */
 object ShadePanelAnchor {
     const val PROPERTY = "persist.retro.panel_anchor"
