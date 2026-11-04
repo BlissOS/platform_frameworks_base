@@ -9,16 +9,12 @@
 
 package com.android.systemui.shade.shared.model
 
-import android.os.SystemProperties
-
 /**
- * Where the floating Dual Shade panels open on wide screens.
+ * Where the floating Dual Shade panels open on wide screens, from [RetroUiApplied].
  *
- * `persist.retro.panel_anchor=bottom_end` opens them above a bottom tray (tablet system bar) instead
- * of under the top status bar. Read once per process; changing it restarts SystemUI.
+ * `anchor=bottom_end` opens them above a bottom tray (tablet system bar) instead of under the top
+ * status bar.
  */
 object ShadePanelAnchor {
-    const val PROPERTY = "persist.retro.panel_anchor"
-
-    val isBottom: Boolean by lazy { SystemProperties.get(PROPERTY) == "bottom_end" }
+    val isBottom: Boolean by lazy { RetroUiApplied["anchor"] == "bottom_end" }
 }
