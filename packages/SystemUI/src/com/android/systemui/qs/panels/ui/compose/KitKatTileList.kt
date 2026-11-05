@@ -55,7 +55,7 @@ import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.res.R
 import com.android.systemui.shade.shared.model.RetroUiStyle
 
-private val HoloBlue = Color(RetroUiStyle.HOLO_BLUE)
+private val HoloBlue = Color(RetroUiStyle.accent)
 private val HoloDivider = Color(0x33FFFFFF)
 private val SecondaryText = Color(0xFFBEBEBE)
 
@@ -69,7 +69,7 @@ fun KitKatQuickSettingsHeader(modifier: Modifier = Modifier) {
                     format12Hour = "h:mm a"
                     format24Hour = "H:mm"
                     textSize = 44f
-                    setTextColor(RetroUiStyle.HOLO_BLUE)
+                    setTextColor(RetroUiStyle.accent)
                     typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
                 }
             }

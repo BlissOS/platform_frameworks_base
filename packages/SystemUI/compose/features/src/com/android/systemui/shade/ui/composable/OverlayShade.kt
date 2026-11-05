@@ -238,6 +238,7 @@ object OverlayShade {
         @ReadOnlyComposable
         fun panelBackground(transparencyEnabled: Boolean): Color {
             if (RetroUiStyle.isKitKat) return Color(RetroUiStyle.kitKatPanelColor)
+            RetroUiStyle.panelColor?.let { return Color(it) }
             return Color(
                 shadePanel(
                     context = LocalContext.current,
