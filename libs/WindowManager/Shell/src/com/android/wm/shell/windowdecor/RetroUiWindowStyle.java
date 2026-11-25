@@ -19,21 +19,19 @@ import java.util.Map;
  * Reads freeform window transparency/blur defaults from RetroStyle's {@code retro_ui_applied}
  * secure setting (pack defaults + UI Style overrides). Cap concurrent blurs by only applying
  * when the decoration has global focus.
+ *
+ * <p>Values are re-read each call: SystemUI may start before the first APPLY, and UI Style can
+ * change window keys without always restarting the Shell process that owns decorations.
  */
 final class RetroUiWindowStyle {
     private static final String SETTING = "retro_ui_applied";
     private static final int MAX_BLUR_RADIUS_DP = 40;
 
-    private static Map<String, String> sValues;
-
     private RetroUiWindowStyle() {}
 
-    static synchronized Map<String, String> values(Context context) {
-        if (sValues == null) {
-            sValues = parse(Settings.Secure.getString(
-                    context.getContentResolver(), SETTING));
-        }
-        return sValues;
+    static Map<String, String> values(Context context) {
+        return parse(Settings.Secure.getString(
+                context.getContentResolver(), SETTING));
     }
 
     /** Blur radius in px for the focused freeform task, or 0 when unset/off. */

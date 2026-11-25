@@ -663,9 +663,9 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
 
     /**
      * Applies RetroStyle window_blur_radius / window_alpha to the focused freeform task leash.
-     * Unfocused tasks clear blur so only one (or a small set of focused) surfaces pay the cost.
-     * AppCompat/Material/Compose apps may still draw opaque content; DeviceDefault-themed apps
-     * show through more clearly.
+     * Unfocused tasks clear blur/alpha so only one (or a small set of focused) surfaces pay the
+     * cost. Background blur is only visible when the leash is translucent, so blur alone also
+     * applies a mild default alpha when window_alpha is unset.
      */
     private void applyRetroUiWindowEffects(SurfaceControl.Transaction t,
             SurfaceControl taskSurface, boolean hasGlobalFocus) {
@@ -675,10 +675,16 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         final int blurPx = hasGlobalFocus ? RetroUiWindowStyle.blurRadiusPx(mContext) : 0;
         t.setBackgroundBlurRadius(taskSurface, blurPx);
         if (hasGlobalFocus) {
-            final float alpha = RetroUiWindowStyle.windowAlpha(mContext);
-            if (alpha >= 0f && alpha < 1f) {
-                t.setAlpha(taskSurface, alpha);
+            float alpha = RetroUiWindowStyle.windowAlpha(mContext);
+            // Opaque app buffers cover background blur; need leash translucency to see it.
+            if (alpha < 0f && blurPx > 0) {
+                alpha = 230f / 255f;
             }
+            if (alpha >= 0f) {
+                t.setAlpha(taskSurface, Math.min(1f, Math.max(0f, alpha)));
+            }
+        } else {
+            t.setAlpha(taskSurface, 1f);
         }
     }
 

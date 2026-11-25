@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
@@ -178,18 +179,21 @@ private fun ContentScope.Panel(
     header: (@Composable () -> Unit)?,
     content: @Composable () -> Unit,
 ) {
+    val panelColor = Colors.panelBackground(enableTransparency || RetroUiStyle.panelBlur)
+    // When panel_blur is on, the Compose fill stays transparent so the rounded expand
+    // shape still animates; tint + blur live on BackgroundBlurDrawable (setColor).
+    val fillColor = if (RetroUiStyle.panelBlur) Color.Transparent else panelColor
     Box(
         modifier =
             modifier
                 .disableSwipesWhenScrolling()
-                .verticalExpandContainerBackground(Colors.panelBackground(enableTransparency), spec)
+                .verticalExpandContainerBackground(fillColor, spec)
     ) {
-        // Localized blur behind the panel rect when UI Style / Glass enables panel_blur.
-        // Prefer this over fullscreen shade-window blur (see SceneTransitionBlurViewModel).
         if (RetroUiStyle.panelBlur) {
             PanelLocalBackgroundBlur(
                 blurRadiusDp = RetroUiStyle.panelBlurRadiusDp,
                 cornerRadius = spec.radius,
+                tintArgb = panelColor.toArgb(),
             )
         }
         Column {
@@ -201,7 +205,7 @@ private fun ContentScope.Panel(
 
 /** View-local BackgroundBlurDrawable clipped to the Dual Shade panel bounds. */
 @Composable
-private fun PanelLocalBackgroundBlur(blurRadiusDp: Int, cornerRadius: Dp) {
+private fun PanelLocalBackgroundBlur(blurRadiusDp: Int, cornerRadius: Dp, tintArgb: Int) {
     val density = LocalDensity.current
     val blurRadiusPx = with(density) { blurRadiusDp.dp.roundToPx() }
     val cornerRadiusPx = with(density) { cornerRadius.toPx() }
@@ -211,7 +215,7 @@ private fun PanelLocalBackgroundBlur(blurRadiusDp: Int, cornerRadius: Dp) {
                 view.addOnAttachStateChangeListener(
                     object : View.OnAttachStateChangeListener {
                         override fun onViewAttachedToWindow(v: View) {
-                            applyPanelBackgroundBlur(v, blurRadiusPx, cornerRadiusPx)
+                            applyPanelBackgroundBlur(v, blurRadiusPx, cornerRadiusPx, tintArgb)
                         }
 
                         override fun onViewDetachedFromWindow(v: View) {
@@ -221,11 +225,21 @@ private fun PanelLocalBackgroundBlur(blurRadiusDp: Int, cornerRadius: Dp) {
                 )
             }
         },
+        update = { view ->
+            if (view.isAttachedToWindow) {
+                applyPanelBackgroundBlur(view, blurRadiusPx, cornerRadiusPx, tintArgb)
+            }
+        },
         modifier = Modifier.fillMaxSize(),
     )
 }
 
-private fun applyPanelBackgroundBlur(view: View, blurRadiusPx: Int, cornerRadiusPx: Float) {
+private fun applyPanelBackgroundBlur(
+    view: View,
+    blurRadiusPx: Int,
+    cornerRadiusPx: Float,
+    tintArgb: Int,
+) {
     try {
         val root = view.rootSurfaceControl ?: return
         val method =
@@ -246,6 +260,12 @@ private fun applyPanelBackgroundBlur(view: View, blurRadiusPx: Int, cornerRadius
             drawable.javaClass
                 .getMethod("setCornerRadius", Float::class.javaPrimitiveType)
                 .invoke(drawable, cornerRadiusPx)
+        } catch (_: Throwable) {}
+        // Alpha-blended on top of the blur so panel_color / Glass tint still show.
+        try {
+            drawable.javaClass
+                .getMethod("setColor", Int::class.javaPrimitiveType)
+                .invoke(drawable, tintArgb)
         } catch (_: Throwable) {}
         view.background = drawable
     } catch (t: Throwable) {
@@ -305,6 +325,8 @@ object OverlayShade {
         fun panelBackground(transparencyEnabled: Boolean): Color {
             if (RetroUiStyle.isKitKat) return Color(RetroUiStyle.kitKatPanelColor)
             RetroUiStyle.panelColor?.let { return Color(it) }
+            // Glass-like default when blur is on but no pack/UI Style panel_color yet.
+            if (RetroUiStyle.panelBlur) return Color(0x8C000000)
             return Color(
                 shadePanel(
                     context = LocalContext.current,
