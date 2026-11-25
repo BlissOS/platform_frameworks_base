@@ -190,10 +190,13 @@ private fun ContentScope.Panel(
                 .verticalExpandContainerBackground(fillColor, spec)
     ) {
         if (RetroUiStyle.panelBlur) {
+            // matchParentSize (BoxScope) follows the content Column; fillMaxSize would
+            // expand the panel to the full shade container height.
             PanelLocalBackgroundBlur(
                 blurRadiusDp = RetroUiStyle.panelBlurRadiusDp,
                 cornerRadius = spec.radius,
                 tintArgb = panelColor.toArgb(),
+                modifier = Modifier.matchParentSize(),
             )
         }
         Column {
@@ -205,7 +208,12 @@ private fun ContentScope.Panel(
 
 /** View-local BackgroundBlurDrawable clipped to the Dual Shade panel bounds. */
 @Composable
-private fun PanelLocalBackgroundBlur(blurRadiusDp: Int, cornerRadius: Dp, tintArgb: Int) {
+private fun PanelLocalBackgroundBlur(
+    blurRadiusDp: Int,
+    cornerRadius: Dp,
+    tintArgb: Int,
+    modifier: Modifier = Modifier,
+) {
     val density = LocalDensity.current
     val blurRadiusPx = with(density) { blurRadiusDp.dp.roundToPx() }
     val cornerRadiusPx = with(density) { cornerRadius.toPx() }
@@ -230,7 +238,7 @@ private fun PanelLocalBackgroundBlur(blurRadiusDp: Int, cornerRadius: Dp, tintAr
                 applyPanelBackgroundBlur(view, blurRadiusPx, cornerRadiusPx, tintArgb)
             }
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
     )
 }
 
