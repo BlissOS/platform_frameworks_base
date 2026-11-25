@@ -36,6 +36,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.shared.model.RetroUiStyle
 import com.android.systemui.wallpapers.domain.interactor.WallpaperInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.android.systemui.window.logging.BlurLogger
@@ -170,7 +171,13 @@ constructor(
             }
 
             is OverlayKey -> {
-                blurConfig.maxBlurRadiusPx
+                // Dual Shade panels use view-local BackgroundBlurDrawable when panel_blur is on;
+                // skip expensive fullscreen shade-window blur for those overlays.
+                if (RetroUiStyle.panelBlur) {
+                    blurConfig.minBlurRadiusPx
+                } else {
+                    blurConfig.maxBlurRadiusPx
+                }
             }
         }
     }

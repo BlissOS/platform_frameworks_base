@@ -17,11 +17,15 @@
 package com.android.systemui.shade.ui.composable
 
 import android.annotation.SuppressLint
+import android.graphics.drawable.Drawable
+import android.util.Log
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
@@ -45,6 +49,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.LowestZIndexContentPicker
@@ -180,10 +185,72 @@ private fun ContentScope.Panel(
                 .disableSwipesWhenScrolling()
                 .verticalExpandContainerBackground(Colors.panelBackground(enableTransparency), spec)
     ) {
+        // Localized blur behind the panel rect when UI Style / Glass enables panel_blur.
+        // Prefer this over fullscreen shade-window blur (see SceneTransitionBlurViewModel).
+        if (RetroUiStyle.panelBlur) {
+            PanelLocalBackgroundBlur(
+                blurRadiusDp = RetroUiStyle.panelBlurRadiusDp,
+                cornerRadius = spec.radius,
+            )
+        }
         Column {
             header?.invoke()
             content()
         }
+    }
+}
+
+/** View-local BackgroundBlurDrawable clipped to the Dual Shade panel bounds. */
+@Composable
+private fun PanelLocalBackgroundBlur(blurRadiusDp: Int, cornerRadius: Dp) {
+    val density = LocalDensity.current
+    val blurRadiusPx = with(density) { blurRadiusDp.dp.roundToPx() }
+    val cornerRadiusPx = with(density) { cornerRadius.toPx() }
+    AndroidView(
+        factory = { context ->
+            View(context).also { view ->
+                view.addOnAttachStateChangeListener(
+                    object : View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(v: View) {
+                            applyPanelBackgroundBlur(v, blurRadiusPx, cornerRadiusPx)
+                        }
+
+                        override fun onViewDetachedFromWindow(v: View) {
+                            v.background = null
+                        }
+                    }
+                )
+            }
+        },
+        modifier = Modifier.matchParentSize(),
+    )
+}
+
+private fun applyPanelBackgroundBlur(view: View, blurRadiusPx: Int, cornerRadiusPx: Float) {
+    try {
+        val root = view.rootSurfaceControl ?: return
+        val method =
+            try {
+                root.javaClass.getMethod("createBackgroundBlurDrawable")
+            } catch (_: NoSuchMethodException) {
+                root.javaClass.getDeclaredMethod("createBackgroundBlurDrawable").apply {
+                    isAccessible = true
+                }
+            }
+        val drawable = method.invoke(root) as? Drawable ?: return
+        try {
+            drawable.javaClass
+                .getMethod("setBlurRadius", Int::class.javaPrimitiveType)
+                .invoke(drawable, blurRadiusPx)
+        } catch (_: Throwable) {}
+        try {
+            drawable.javaClass
+                .getMethod("setCornerRadius", Float::class.javaPrimitiveType)
+                .invoke(drawable, cornerRadiusPx)
+        } catch (_: Throwable) {}
+        view.background = drawable
+    } catch (t: Throwable) {
+        Log.w("OverlayShade", "panel local blur unavailable", t)
     }
 }
 

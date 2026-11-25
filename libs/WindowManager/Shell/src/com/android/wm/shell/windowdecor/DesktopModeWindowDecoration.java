@@ -565,6 +565,9 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         relayout(mRelayoutParams, startT, finishT, wct, oldRootView, taskSurface, mResult);
         // After this line, mTaskInfo is up-to-date and should be used instead of taskInfo
 
+        // Glass / UI Style freeform window blur+alpha: focused tasks only (cost cap).
+        applyRetroUiWindowEffects(finishT, taskSurface, hasGlobalFocus);
+
         if (!wct.isEmpty()) {
             if (mRelayoutParams.mShouldSetAppBounds) {
                 // When expanding from PiP to freeform, we need to start a Transition for applying
@@ -656,6 +659,27 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         // touchable while in overview, during quick-switch or even for a short moment after going
         // Home.
         return isCaptionVisible() && !mIsRecentsTransitionRunning;
+    }
+
+    /**
+     * Applies RetroStyle window_blur_radius / window_alpha to the focused freeform task leash.
+     * Unfocused tasks clear blur so only one (or a small set of focused) surfaces pay the cost.
+     * AppCompat/Material/Compose apps may still draw opaque content; DeviceDefault-themed apps
+     * show through more clearly.
+     */
+    private void applyRetroUiWindowEffects(SurfaceControl.Transaction t,
+            SurfaceControl taskSurface, boolean hasGlobalFocus) {
+        if (t == null || taskSurface == null || !taskSurface.isValid()) {
+            return;
+        }
+        final int blurPx = hasGlobalFocus ? RetroUiWindowStyle.blurRadiusPx(mContext) : 0;
+        t.setBackgroundBlurRadius(taskSurface, blurPx);
+        if (hasGlobalFocus) {
+            final float alpha = RetroUiWindowStyle.windowAlpha(mContext);
+            if (alpha >= 0f && alpha < 1f) {
+                t.setAlpha(taskSurface, alpha);
+            }
+        }
     }
 
     private boolean isCaptionVisible() {

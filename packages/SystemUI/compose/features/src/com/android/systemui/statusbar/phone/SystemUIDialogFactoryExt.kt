@@ -203,11 +203,18 @@ fun SystemUIDialogFactory.createBottomSheet(
                 val radius = dimensionResource(R.dimen.bottom_sheet_corner_radius)
                 val isBlurSupported by
                     dialog.blurInteractor!!.isBlurCurrentlySupported.collectAsStateWithLifecycle()
-                val isBlurEnabled = isVolumeAndPowerBlurEnabled()
+                val retroDialogBlurDp =
+                    com.android.systemui.shade.shared.model.RetroUiStyle.dialogBlurRadiusDp
+                val isBlurEnabled =
+                    isVolumeAndPowerBlurEnabled() || (retroDialogBlurDp != null && retroDialogBlurDp > 0)
                 val backgroundBlurModifier =
                     if (isBlurEnabled) {
                         val bottomsheetBlurRadius =
-                            dimensionResource(R.dimen.bottomsheet_blur_radius)
+                            if (retroDialogBlurDp != null && retroDialogBlurDp > 0) {
+                                with(LocalDensity.current) { retroDialogBlurDp.dp }
+                            } else {
+                                dimensionResource(R.dimen.bottomsheet_blur_radius)
+                            }
                         val cornerRadius = dimensionResource(R.dimen.bottom_sheet_corner_radius)
                         val drawable = remember { createBackgroundBlurDrawable(dialog) }
 
@@ -253,19 +260,31 @@ fun SystemUIDialogFactory.createBottomSheet(
                             .then(backgroundBlurModifier ?: Modifier),
                     shape = RoundedCornerShape(topStart = radius, topEnd = radius),
                     color =
-                        if (isBlurEnabled) {
-                            if (isBlurSupported) {
-                                Color(
-                                    ColorUtils.compositeColors(
-                                        LocalAndroidColorScheme.current.surfaceEffect0.toArgb(),
-                                        LocalAndroidColorScheme.current.surfaceEffect2.toArgb(),
-                                    )
-                                )
-                            } else {
-                                LocalAndroidColorScheme.current.surfaceEffect0Fallback
+                        run {
+                            val base =
+                                if (isBlurEnabled) {
+                                    if (isBlurSupported) {
+                                        Color(
+                                            ColorUtils.compositeColors(
+                                                LocalAndroidColorScheme.current.surfaceEffect0
+                                                    .toArgb(),
+                                                LocalAndroidColorScheme.current.surfaceEffect2
+                                                    .toArgb(),
+                                            )
+                                        )
+                                    } else {
+                                        LocalAndroidColorScheme.current.surfaceEffect0Fallback
+                                    }
+                                } else {
+                                    containerColorProvider()
+                                }
+                            val dialogAlpha =
+                                com.android.systemui.shade.shared.model.RetroUiStyle.dialogAlpha
+                            when {
+                                dialogAlpha == null -> base
+                                dialogAlpha > 255 -> Color(dialogAlpha) // packed ARGB
+                                else -> base.copy(alpha = dialogAlpha / 255f)
                             }
-                        } else {
-                            containerColorProvider()
                         },
                 ) {
                     Box(
