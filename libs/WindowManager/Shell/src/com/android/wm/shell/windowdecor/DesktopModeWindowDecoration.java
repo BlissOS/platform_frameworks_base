@@ -1312,7 +1312,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         // Set opaque background for freeform tasks unless Glass leash translucency is on —
         // a solid black fill would veil wallpaper behind window_alpha / window_blur_radius.
         relayoutParams.mShouldSetBackground = desktopConfig.shouldSetBackground(taskInfo)
-                && !RetroUiWindowStyle.shouldSkipBlackTaskFill(mContext);
+                && !RetroUiWindowStyle.shouldSkipBlackTaskFill(context);
     }
 
     private static int getCornerRadiusId(int layoutResId) {
