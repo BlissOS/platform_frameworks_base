@@ -51,6 +51,7 @@ import com.android.systemui.shade.ShadeExpansionChangeEvent
 import com.android.systemui.shade.ShadeExpansionListener
 import com.android.systemui.shade.data.repository.ShadeDisplaysRepository
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.shared.model.RetroUiStyle
 import com.android.systemui.statusbar.phone.BiometricUnlockController
 import com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_DISMISS
 import com.android.systemui.statusbar.phone.DozeParameters
@@ -278,6 +279,12 @@ constructor(
         var shadeRadius = max(combinedBlur, wakeAndUnlockBlurRadius)
 
         if (areBlursDisabledForAppLaunch || blursDisabledForUnlock) {
+            shadeRadius = 0f
+        }
+
+        // Dual Shade / Glass panel_blur uses view-local BackgroundBlurDrawable on the panel;
+        // do not also blur the whole NotificationShade window.
+        if (RetroUiStyle.panelBlur) {
             shadeRadius = 0f
         }
 

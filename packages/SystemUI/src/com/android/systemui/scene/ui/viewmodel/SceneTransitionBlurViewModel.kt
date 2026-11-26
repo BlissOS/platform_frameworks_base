@@ -172,9 +172,9 @@ constructor(
 
             is OverlayKey -> {
                 // Dual Shade panels use view-local BackgroundBlurDrawable when panel_blur is on;
-                // skip expensive fullscreen shade-window blur for those overlays.
+                // skip expensive fullscreen shade-window blur for those overlays (0, not min).
                 if (RetroUiStyle.panelBlur) {
-                    blurConfig.minBlurRadiusPx
+                    0f
                 } else {
                     blurConfig.maxBlurRadiusPx
                 }
@@ -237,74 +237,75 @@ constructor(
         transitionProgress: Float
     ): Float? {
         val transitionState = this
-        return if (
+        val involvesDualShadePanel =
             ignoredOverlayChanges.contains(transitionState.overlay) ||
                 ignoredOverlayChanges.contains(transitionState.toContent) ||
                 ignoredOverlayChanges.contains(transitionState.fromContent)
-        ) {
-            null
-        } else {
-            val startBlurRadius =
-                max(
-                    transitionState.currentScene.blurRadius(),
-                    transitionState.fromContent.blurRadius(),
-                )
-            val endBlurRadius =
-                max(
-                    transitionState.currentScene.blurRadius(),
-                    transitionState.toContent.blurRadius(),
-                )
-
-            transitionProgressToBlurRadius(startBlurRadius, endBlurRadius, transitionProgress)
+        // panel_blur: actively clear window blur (0) so DepthController leftovers do not stick.
+        // Without panel_blur: leave null so shade depth / other owners drive blur.
+        if (involvesDualShadePanel) {
+            return if (RetroUiStyle.panelBlur) 0f else null
         }
+        val startBlurRadius =
+            max(
+                transitionState.currentScene.blurRadius(),
+                transitionState.fromContent.blurRadius(),
+            )
+        val endBlurRadius =
+            max(
+                transitionState.currentScene.blurRadius(),
+                transitionState.toContent.blurRadius(),
+            )
+
+        return transitionProgressToBlurRadius(startBlurRadius, endBlurRadius, transitionProgress)
     }
 
     private fun TransitionState.Transition.ReplaceOverlay.toBlurRadius(
         transitionProgress: Float
     ): Float? {
         val transitionState = this
-        return if (
+        if (
             ignoredOverlayChanges.contains(transitionState.fromOverlay) &&
                 ignoredOverlayChanges.contains(transitionState.toOverlay)
         ) {
-            null
-        } else {
-            transitionProgressToBlurRadius(
-                transitionState.fromOverlay.blurRadius(),
-                transitionState.toOverlay.blurRadius(),
-                transitionProgress,
-            )
+            return if (RetroUiStyle.panelBlur) 0f else null
         }
+        return transitionProgressToBlurRadius(
+            transitionState.fromOverlay.blurRadius(),
+            transitionState.toOverlay.blurRadius(),
+            transitionProgress,
+        )
     }
 
     private fun TransitionState.Transition.ChangeScene.toBlurRadius(
         transitionProgress: Float
     ): Float? {
         val transitionState = this
-        return if (
-            !ignoredSceneChanges.contains(transitionState.toScene) &&
-                !ignoredSceneChanges.contains(transitionState.fromScene)
+        if (
+            ignoredSceneChanges.contains(transitionState.toScene) ||
+                ignoredSceneChanges.contains(transitionState.fromScene)
         ) {
-            transitionProgressToBlurRadius(
-                transitionState.fromScene.blurRadius(),
-                transitionState.toScene.blurRadius(),
-                transitionProgress,
-            )
-        } else null
+            return if (RetroUiStyle.panelBlur) 0f else null
+        }
+        return transitionProgressToBlurRadius(
+            transitionState.fromScene.blurRadius(),
+            transitionState.toScene.blurRadius(),
+            transitionProgress,
+        )
     }
 
     private fun TransitionState.Idle.toBlurRadius(): Float? {
         val transitionState = this
-        return if (
+        if (
             transitionState.currentOverlays.any { ignoredOverlayChanges.contains(it) } ||
                 ignoredSceneChanges.contains(transitionState.currentScene)
         ) {
-            null
-        } else
-            max(
-                transitionState.currentScene.blurRadius(),
-                transitionState.currentOverlays.maxOfOrNull { it.blurRadius() } ?: 0f,
-            )
+            return if (RetroUiStyle.panelBlur) 0f else null
+        }
+        return max(
+            transitionState.currentScene.blurRadius(),
+            transitionState.currentOverlays.maxOfOrNull { it.blurRadius() } ?: 0f,
+        )
     }
 
     private fun v(message: String, blurRadius: Float, blurScale: Float) {
