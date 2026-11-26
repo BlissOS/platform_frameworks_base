@@ -70,6 +70,11 @@ private constructor(
                 else -> error("Expected Non-null window decoration")
             }
 
+    /** Re-applies RetroStyle freeform leash glass after transition finish. */
+    fun reapplyRetroUiWindowEffects() {
+        desktopWindowDecor?.reapplyRetroUiWindowEffects()
+    }
+
     /** Returns the [SurfaceControl] of the task associated with the window decor. */
     val taskSurface: SurfaceControl
         get() =

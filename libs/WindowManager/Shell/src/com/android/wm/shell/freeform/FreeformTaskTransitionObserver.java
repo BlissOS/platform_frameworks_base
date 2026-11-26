@@ -289,5 +289,11 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             mPendingHiddenTasks.clear();
             mTransientTransition = null;
         }
+
+        // WM Transition.buildFinishTransaction sets leash alpha to 1; re-assert Glass after
+        // finish so freeform translucency/blur survive open/focus/drag transitions.
+        if (!aborted) {
+            mWindowDecorViewModel.reapplyRetroUiWindowEffects();
+        }
     }
 }

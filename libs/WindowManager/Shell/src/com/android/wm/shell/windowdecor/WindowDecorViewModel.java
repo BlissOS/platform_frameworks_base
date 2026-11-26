@@ -108,4 +108,10 @@ public interface WindowDecorViewModel {
      * @param taskInfo the info of the task
      */
     void destroyWindowDecoration(ActivityManager.RunningTaskInfo taskInfo);
+
+    /**
+     * Re-applies RetroStyle freeform leash glass after a transition finishes (WM finishT often
+     * resets alpha to 1). Default no-op for non-desktop implementations.
+     */
+    default void reapplyRetroUiWindowEffects() {}
 }

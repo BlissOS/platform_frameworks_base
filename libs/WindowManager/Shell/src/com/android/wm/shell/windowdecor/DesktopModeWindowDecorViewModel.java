@@ -716,6 +716,11 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         });
     }
 
+    @Override
+    public void reapplyRetroUiWindowEffects() {
+        forAllWindowDecorations(WindowDecorationWrapper::reapplyRetroUiWindowEffects);
+    }
+
     private void forAllWindowDecorations(Consumer<WindowDecorationWrapper> callback) {
         forAllWindowDecorations(callback, /* reverseOrder= */ false);
     }

@@ -565,9 +565,9 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         relayout(mRelayoutParams, startT, finishT, wct, oldRootView, taskSurface, mResult);
         // After this line, mTaskInfo is up-to-date and should be used instead of taskInfo
 
-        // Glass / UI Style freeform window blur+alpha. Apply in its own transaction so it is
-        // not dropped when freeform relayout only merges startT into the caption ViewRoot draw.
-        applyRetroUiWindowEffects(taskSurface, hasGlobalFocus);
+        // Glass / UI Style freeform window blur+alpha. Apply immediately and into finishT so
+        // Transition.buildFinishTransaction's setAlpha(1) does not leave windows opaque.
+        applyRetroUiWindowEffects(taskSurface, hasGlobalFocus, finishT);
 
         if (!wct.isEmpty()) {
             if (mRelayoutParams.mShouldSetAppBounds) {
@@ -662,33 +662,40 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         return isCaptionVisible() && !mIsRecentsTransitionRunning;
     }
 
+    /** Re-applies Glass leash effects after a hostile transition finish reset alpha to 1. */
+    void reapplyRetroUiWindowEffects() {
+        applyRetroUiWindowEffects(getLeash(), mHasGlobalFocus, /* finishT= */ null);
+    }
+
     /**
      * Applies RetroStyle {@code window_blur_radius} / {@code window_alpha} to the freeform task
-     * leash.
-     *
-     * <p>Translucency ({@code window_alpha}) is applied to every visible freeform task when set —
-     * gating it on {@code hasGlobalFocus} was resetting leash alpha to 1 on focus transitions and
-     * left Glass windows looking fully opaque. Background blur stays focused-only (GPU cost).
-     * Blur alone also applies a mild default alpha when {@code window_alpha} is unset, because
-     * opaque app buffers otherwise cover the blurred backdrop.
+     * leash (immediate + optional transition finishT).
      */
-    private void applyRetroUiWindowEffects(SurfaceControl taskSurface, boolean hasGlobalFocus) {
+    private void applyRetroUiWindowEffects(SurfaceControl taskSurface, boolean hasGlobalFocus,
+            @Nullable SurfaceControl.Transaction finishT) {
         if (taskSurface == null || !taskSurface.isValid()) {
             return;
         }
-        final SurfaceControl.Transaction t = mSurfaceControlTransactionSupplier.get();
-        final int blurPx = hasGlobalFocus ? RetroUiWindowStyle.blurRadiusPx(mContext) : 0;
-        t.setBackgroundBlurRadius(taskSurface, blurPx);
-
-        float alpha = RetroUiWindowStyle.windowAlpha(mContext);
-        // Opaque app buffers cover background blur; need leash translucency to see it.
-        if (alpha < 0f && blurPx > 0) {
-            alpha = 230f / 255f;
+        final String pkg = RetroUiWindowStyle.packageName(mTaskInfo);
+        RetroUiWindowStyle.applyToTaskLeashNow(
+                mContext,
+                taskSurface,
+                pkg,
+                hasGlobalFocus,
+                mSurfaceControlTransactionSupplier.get());
+        if (finishT != null) {
+            RetroUiWindowStyle.applyToTaskLeash(
+                    finishT, mContext, taskSurface, pkg, hasGlobalFocus);
         }
-        if (alpha >= 0f) {
-            t.setAlpha(taskSurface, Math.min(1f, Math.max(0f, alpha)));
+        if (RetroUiWindowStyle.shouldSkipBlackTaskFill(mContext)
+                && !RetroUiWindowStyle.isAlphaDenied(pkg)) {
+            final SurfaceControl.Transaction clear = mSurfaceControlTransactionSupplier.get();
+            clear.unsetColor(taskSurface);
+            clear.apply();
+            if (finishT != null) {
+                finishT.unsetColor(taskSurface);
+            }
         }
-        t.apply();
     }
 
     private boolean isCaptionVisible() {
@@ -1302,10 +1309,10 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             relayoutParams.mCornerRadiusId = shouldIgnoreCornerRadius ? Resources.ID_NULL :
                     getCornerRadiusId(relayoutParams.mLayoutResId);
         }
-        // Set opaque background for all freeform tasks to prevent freeform tasks below
-        // from being visible if freeform task window above is translucent.
-        // Otherwise if fluid resize is enabled, add a background to freeform tasks.
-        relayoutParams.mShouldSetBackground = desktopConfig.shouldSetBackground(taskInfo);
+        // Set opaque background for freeform tasks unless Glass leash translucency is on —
+        // a solid black fill would veil wallpaper behind window_alpha / window_blur_radius.
+        relayoutParams.mShouldSetBackground = desktopConfig.shouldSetBackground(taskInfo)
+                && !RetroUiWindowStyle.shouldSkipBlackTaskFill(mContext);
     }
 
     private static int getCornerRadiusId(int layoutResId) {

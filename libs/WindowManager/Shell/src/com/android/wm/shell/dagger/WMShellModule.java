@@ -1518,13 +1518,14 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static Optional<FreeformFallbackTransitionHandler> provideFreeformFallbackTransitionHandler(
+            Context context,
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             DesktopState desktopState) {
         if (!desktopState.canEnterDesktopMode()) {
             return Optional.empty();
         }
         return Optional.of(
-                new FreeformFallbackTransitionHandler(desktopUserRepositories));
+                new FreeformFallbackTransitionHandler(context, desktopUserRepositories));
     }
 
     @WMSingleton

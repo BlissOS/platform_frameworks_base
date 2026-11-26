@@ -16,16 +16,19 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.content.Context
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.windowdecor.RetroUiWindowStyle
 
 /** Handles transitions related to recovering freeform tasks launched outside of a desk. */
 class FreeformFallbackTransitionHandler(
-    private val desktopUserRepositories: DesktopUserRepositories
+    private val context: Context,
+    private val desktopUserRepositories: DesktopUserRepositories,
 ) : Transitions.TransitionHandler {
 
     override fun startAnimation(
@@ -40,9 +43,19 @@ class FreeformFallbackTransitionHandler(
             val repository = desktopUserRepositories.getProfile(taskInfo.userId)
             if (!repository.isActiveTask(taskInfo.taskId)) continue
             val leash = change.leash
-            // Ensure leash remain visible throughout animation.
-            startTransaction.setAlpha(leash, 1.0f)
-            finishTransaction.setAlpha(leash, 1.0f)
+            // Keep leash visible; honor Glass leash alpha instead of hard 1f so finishT does
+            // not wipe freeform translucency.
+            val pkg = RetroUiWindowStyle.packageName(taskInfo)
+            val alpha = RetroUiWindowStyle.finishAlpha(context, pkg)
+            startTransaction.setAlpha(leash, alpha)
+            finishTransaction.setAlpha(leash, alpha)
+            RetroUiWindowStyle.applyToTaskLeash(
+                finishTransaction,
+                context,
+                leash,
+                pkg,
+                /* hasGlobalFocus= */ true,
+            )
         }
 
         startTransaction.apply()
