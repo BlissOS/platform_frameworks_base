@@ -622,6 +622,10 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         if (decor != null) {
             decor.relayout(decor.getTaskInfo(), isFocusedGlobally, decor.getExclusionRegion());
         }
+        // Focus transitions finish with Transition.buildFinishTransaction setAlpha(1). Relayout
+        // may race that finishT; re-assert Glass after the current frame (and once more shortly
+        // after) so freeform translucency survives focus changes.
+        scheduleRetroUiWindowEffectsReapply();
     }
 
     @Override
@@ -719,6 +723,12 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     @Override
     public void reapplyRetroUiWindowEffects() {
         forAllWindowDecorations(WindowDecorationWrapper::reapplyRetroUiWindowEffects);
+    }
+
+    /** Post Glass re-apply so it wins over transition finishT setAlpha(1). */
+    public void scheduleRetroUiWindowEffectsReapply() {
+        mMainHandler.post(this::reapplyRetroUiWindowEffects);
+        mMainHandler.postDelayed(this::reapplyRetroUiWindowEffects, /* delayMillis= */ 48);
     }
 
     private void forAllWindowDecorations(Consumer<WindowDecorationWrapper> callback) {

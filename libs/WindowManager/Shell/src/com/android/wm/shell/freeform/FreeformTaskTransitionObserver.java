@@ -38,6 +38,7 @@ import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.transition.Transitions;
+import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
 import java.util.ArrayList;
@@ -293,7 +294,11 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
         // WM Transition.buildFinishTransaction sets leash alpha to 1; re-assert Glass after
         // finish so freeform translucency/blur survive open/focus/drag transitions.
         if (!aborted) {
-            mWindowDecorViewModel.reapplyRetroUiWindowEffects();
+            if (mWindowDecorViewModel instanceof DesktopModeWindowDecorViewModel desktop) {
+                desktop.scheduleRetroUiWindowEffectsReapply();
+            } else {
+                mWindowDecorViewModel.reapplyRetroUiWindowEffects();
+            }
         }
     }
 }

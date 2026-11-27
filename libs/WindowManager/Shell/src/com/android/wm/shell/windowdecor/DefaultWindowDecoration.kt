@@ -420,6 +420,14 @@ constructor(
                 (diff and (CONFIG_UI_MODE or CONFIG_LOCALE or CONFIG_FONT_SCALE)) != 0
             relayout(relayoutParams, startT, finishT, wct, taskSurface)
 
+            // Glass / UI Style freeform window blur+alpha. Apply now and into finishT so
+            // Transition.buildFinishTransaction's setAlpha(1) does not leave windows opaque.
+            applyRetroUiWindowEffects(
+                taskSurface ?: this.taskSurface,
+                hasGlobalFocus,
+                finishT,
+            )
+
             // After this line, [WindowDecoration2.taskInfo] is up-to-date and should be
             // used instead of the taskInfo passed to the relayout method.
             if (!wct.isEmpty) {
@@ -453,6 +461,45 @@ constructor(
             }
             updateOpenByDefaultFirstRunPromptIfNeeded(configChanged, taskInfo)
         }
+
+    /** Re-applies Glass leash effects after a hostile transition finish reset alpha to 1. */
+    fun reapplyRetroUiWindowEffects() {
+        applyRetroUiWindowEffects(taskSurface, hasGlobalFocus, finishT = null)
+    }
+
+    private fun applyRetroUiWindowEffects(
+        taskSurface: SurfaceControl?,
+        hasGlobalFocus: Boolean,
+        finishT: SurfaceControl.Transaction?,
+    ) {
+        if (taskSurface == null || !taskSurface.isValid) return
+        val pkg = RetroUiWindowStyle.packageName(taskInfo)
+        RetroUiWindowStyle.applyToTaskLeashNow(
+            context,
+            taskSurface,
+            pkg,
+            hasGlobalFocus,
+            surfaceControlTransactionSupplier.invoke(),
+        )
+        if (finishT != null) {
+            RetroUiWindowStyle.applyToTaskLeash(
+                finishT,
+                context,
+                taskSurface,
+                pkg,
+                hasGlobalFocus,
+            )
+        }
+        if (
+            RetroUiWindowStyle.shouldSkipBlackTaskFill(context) &&
+                !RetroUiWindowStyle.isAlphaDenied(pkg)
+        ) {
+            val clear = surfaceControlTransactionSupplier.invoke()
+            clear.unsetColor(taskSurface)
+            clear.apply()
+            finishT?.unsetColor(taskSurface)
+        }
+    }
 
     /**
      * Returns `true` if the task is in desktop windowing mode and is currently in fullscreen.
@@ -582,7 +629,10 @@ constructor(
         // Set opaque background for all freeform tasks to prevent freeform tasks below
         // from being visible if freeform task window above is translucent.
         // Otherwise if fluid resize is enabled, add a background to freeform tasks.
-        val shouldSetBackground = desktopConfig.shouldSetBackground(taskInfo)
+        // Skip solid black freeform fill when Glass leash translucency/blur is on.
+        val shouldSetBackground =
+            desktopConfig.shouldSetBackground(taskInfo) &&
+                !RetroUiWindowStyle.shouldSkipBlackTaskFill(context)
 
         val isCaptionVisible =
             if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {

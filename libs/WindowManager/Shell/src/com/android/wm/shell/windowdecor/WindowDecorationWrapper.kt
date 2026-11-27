@@ -73,6 +73,7 @@ private constructor(
     /** Re-applies RetroStyle freeform leash glass after transition finish. */
     fun reapplyRetroUiWindowEffects() {
         desktopWindowDecor?.reapplyRetroUiWindowEffects()
+        defaultWindowDecor?.reapplyRetroUiWindowEffects()
     }
 
     /** Returns the [SurfaceControl] of the task associated with the window decor. */
