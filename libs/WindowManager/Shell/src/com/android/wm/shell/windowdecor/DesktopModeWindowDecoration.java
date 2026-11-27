@@ -702,7 +702,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
 
     private void applyGlassBlurUnderlay(
             SurfaceControl taskSurface, boolean hasGlobalFocus, @Nullable String pkg) {
-        if (!mTaskInfo.isFreeform
+        if (!mTaskInfo.isFreeform()
                 || RetroUiWindowStyle.isAlphaDenied(mContext, pkg)
                 || !RetroUiWindowStyle.isGlassEnabled(mContext)) {
             if (mGlassBlurUnderlay != null) {
