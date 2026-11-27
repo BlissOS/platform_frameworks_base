@@ -189,6 +189,7 @@ constructor(
     private val taskPositionInParent = Point()
     private var dragResizeListener: DragResizeInputListener? = null
     private var resizeVeil: ResizeVeil? = null
+    private var glassBlurUnderlay: RetroUiGlassBlurUnderlay? = null
     private var openByDefaultFirstRunPrompt: OpenByDefaultFirstRunPrompt? = null
     private val isOpenByDefaultFirstRunPromptActive
         get() = openByDefaultFirstRunPrompt != null
@@ -500,6 +501,37 @@ constructor(
             clear.apply()
             finishT?.unsetColor(taskSurface)
         }
+        applyGlassBlurUnderlay(taskSurface, hasGlobalFocus, pkg)
+    }
+
+    private fun applyGlassBlurUnderlay(
+        taskSurface: SurfaceControl,
+        hasGlobalFocus: Boolean,
+        pkg: String?,
+    ) {
+        if (
+            !taskInfo.isFreeform ||
+                RetroUiWindowStyle.isAlphaDenied(context, pkg) ||
+                !RetroUiWindowStyle.isGlassEnabled(context)
+        ) {
+            glassBlurUnderlay?.hide()
+            return
+        }
+        val underlay =
+            glassBlurUnderlay
+                ?: RetroUiGlassBlurUnderlay(
+                        taskInfo.taskId,
+                        surfaceControlBuilderSupplier,
+                        surfaceControlTransactionSupplier,
+                    )
+                    .also { glassBlurUnderlay = it }
+        val bounds = Rect(taskInfo.configuration.windowConfiguration.bounds)
+        underlay.apply(
+            taskSurface,
+            bounds,
+            RetroUiWindowStyle.blurRadiusPx(context, hasGlobalFocus),
+            /* cornerRadius= */ 0f,
+        )
     }
 
     /**
@@ -1104,6 +1136,8 @@ constructor(
         taskResourceLoader.onWindowDecorClosed(taskInfo)
         closeDragResizeListener()
         disposeResizeVeil()
+        glassBlurUnderlay?.release()
+        glassBlurUnderlay = null
         exclusionRegionListener.onExclusionRegionDismissed(taskInfo.taskId)
         super.close()
     }

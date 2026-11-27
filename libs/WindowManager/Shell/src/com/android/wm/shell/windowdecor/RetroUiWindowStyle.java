@@ -65,8 +65,38 @@ public final class RetroUiWindowStyle {
     }
 
     /** Blur radius in px for the focused freeform task, or 0 when unset/off. */
+    static int blurRadiusPxFocused(Context context) {
+        return parseBlurDpToPx(values(context).get("window_blur_radius"), context);
+    }
+
+    /**
+     * Blur radius in px for unfocused freeform tasks. Falls back to focused blur when unset so
+     * a single slider still covers both until the user sets a background blur.
+     */
+    static int blurRadiusPxUnfocused(Context context) {
+        int unfocused =
+                parseBlurDpToPx(values(context).get("window_blur_radius_unfocused"), context);
+        if (unfocused > 0) {
+            return unfocused;
+        }
+        // Explicit 0 in applied map means off; missing key falls back to focused.
+        String raw = values(context).get("window_blur_radius_unfocused");
+        if (raw != null && !raw.isEmpty()) {
+            return 0;
+        }
+        return blurRadiusPxFocused(context);
+    }
+
+    static int blurRadiusPx(Context context, boolean hasGlobalFocus) {
+        return hasGlobalFocus ? blurRadiusPxFocused(context) : blurRadiusPxUnfocused(context);
+    }
+
+    /** @deprecated use {@link #blurRadiusPx(Context, boolean)} */
     static int blurRadiusPx(Context context) {
-        String raw = values(context).get("window_blur_radius");
+        return blurRadiusPxFocused(context);
+    }
+
+    private static int parseBlurDpToPx(@Nullable String raw, Context context) {
         if (raw == null || raw.isEmpty()) {
             return 0;
         }
@@ -129,7 +159,8 @@ public final class RetroUiWindowStyle {
     public static boolean isGlassEnabled(Context context) {
         return windowAlphaFocused(context) >= 0f
                 || windowAlphaUnfocused(context) >= 0f
-                || blurRadiusPx(context) > 0;
+                || blurRadiusPxFocused(context) > 0
+                || blurRadiusPxUnfocused(context) > 0;
     }
 
     /**
@@ -201,7 +232,7 @@ public final class RetroUiWindowStyle {
             return 1f;
         }
         float alpha = windowAlpha(context, hasGlobalFocus);
-        int blurPx = hasGlobalFocus ? blurRadiusPx(context) : 0;
+        int blurPx = blurRadiusPx(context, hasGlobalFocus);
         if (alpha < 0f && blurPx > 0) {
             alpha = DEFAULT_ALPHA_WITH_BLUR;
         }
@@ -217,11 +248,12 @@ public final class RetroUiWindowStyle {
     }
 
     /**
-     * Applies RetroStyle window blur/alpha to a freeform task leash.
+     * Applies RetroStyle window alpha to a freeform task leash.
      *
-     * <p>Blur is focus-gated (GPU cost). Alpha uses focused vs unfocused tokens; blocked
-     * packages stay opaque. When blur is on and focused alpha is unset, a mild default alpha
-     * is used so opaque app buffers do not cover the blur.
+     * <p>Background blur is drawn on a sibling {@link RetroUiGlassBlurUnderlay} (opaque app
+     * buffers cover leash blur). Alpha uses focused vs unfocused tokens; blocked packages stay
+     * opaque. When blur is on and alpha is unset, a mild default alpha is used so the underlay
+     * frost can show through.
      *
      * @param t transaction to mutate (caller applies, or pass a finishT so glass survives
      *     transition end)
@@ -237,8 +269,8 @@ public final class RetroUiWindowStyle {
             return false;
         }
         boolean wrote = false;
-        final int blurPx = hasGlobalFocus ? blurRadiusPx(context) : 0;
-        t.setBackgroundBlurRadius(taskSurface, blurPx);
+        // Leash blur is a no-op visually under opaque app children; underlay owns frost.
+        t.setBackgroundBlurRadius(taskSurface, 0);
         wrote = true;
 
         if (isAlphaDenied(context, packageName)) {
@@ -246,6 +278,7 @@ public final class RetroUiWindowStyle {
             return wrote;
         }
         float alpha = windowAlpha(context, hasGlobalFocus);
+        final int blurPx = blurRadiusPx(context, hasGlobalFocus);
         if (alpha < 0f && blurPx > 0) {
             alpha = DEFAULT_ALPHA_WITH_BLUR;
         }
