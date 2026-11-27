@@ -116,7 +116,8 @@ class DefaultWindowDecoration
 constructor(
     taskInfo: RunningTaskInfo,
     taskSurface: SurfaceControl,
-    context: Context,
+    // Stored: Glass leash helpers need a Context; bare `context` is a Kotlin keyword here.
+    private val context: Context,
     private val userContext: Context,
     private val displayController: DisplayController,
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
