@@ -248,12 +248,11 @@ public final class RetroUiWindowStyle {
     }
 
     /**
-     * Applies RetroStyle window alpha to a freeform task leash.
+     * Applies RetroStyle window blur/alpha to a freeform task leash.
      *
-     * <p>Background blur is drawn on a sibling {@link RetroUiGlassBlurUnderlay} (opaque app
-     * buffers cover leash blur). Alpha uses focused vs unfocused tokens; blocked packages stay
-     * opaque. When blur is on and alpha is unset, a mild default alpha is used so the underlay
-     * frost can show through.
+     * <p>Blur and alpha use focused vs unfocused tokens. Blocked packages stay opaque. When blur
+     * is on and alpha is unset, a mild default alpha is used. Blur is set on the task leash (not a
+     * sibling underlay) so it moves with the window and shares the leash alpha.
      *
      * @param t transaction to mutate (caller applies, or pass a finishT so glass survives
      *     transition end)
@@ -269,16 +268,16 @@ public final class RetroUiWindowStyle {
             return false;
         }
         boolean wrote = false;
-        // Leash blur is a no-op visually under opaque app children; underlay owns frost.
-        t.setBackgroundBlurRadius(taskSurface, 0);
+        final int blurPx = blurRadiusPx(context, hasGlobalFocus);
+        t.setBackgroundBlurRadius(taskSurface, blurPx);
         wrote = true;
 
         if (isAlphaDenied(context, packageName)) {
             t.setAlpha(taskSurface, 1f);
+            t.setBackgroundBlurRadius(taskSurface, 0);
             return wrote;
         }
         float alpha = windowAlpha(context, hasGlobalFocus);
-        final int blurPx = blurRadiusPx(context, hasGlobalFocus);
         if (alpha < 0f && blurPx > 0) {
             alpha = DEFAULT_ALPHA_WITH_BLUR;
         }

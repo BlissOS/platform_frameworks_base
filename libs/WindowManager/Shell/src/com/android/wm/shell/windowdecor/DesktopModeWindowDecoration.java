@@ -198,7 +198,6 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
     private OpenByDefaultDialog mOpenByDefaultDialog;
 
     private ResizeVeil mResizeVeil;
-    @Nullable private RetroUiGlassBlurUnderlay mGlassBlurUnderlay;
 
     private CapturedLink mCapturedLink;
     private long mAppToWebEducationRequestTimestamp;
@@ -697,33 +696,6 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 finishT.unsetColor(taskSurface);
             }
         }
-        applyGlassBlurUnderlay(taskSurface, hasGlobalFocus, pkg);
-    }
-
-    private void applyGlassBlurUnderlay(
-            SurfaceControl taskSurface, boolean hasGlobalFocus, @Nullable String pkg) {
-        if (!mTaskInfo.isFreeform()
-                || RetroUiWindowStyle.isAlphaDenied(mContext, pkg)
-                || !RetroUiWindowStyle.isGlassEnabled(mContext)) {
-            if (mGlassBlurUnderlay != null) {
-                mGlassBlurUnderlay.hide();
-            }
-            return;
-        }
-        if (mGlassBlurUnderlay == null) {
-            mGlassBlurUnderlay =
-                    new RetroUiGlassBlurUnderlay(
-                            mTaskInfo.taskId,
-                            mSurfaceControlBuilderSupplier,
-                            mSurfaceControlTransactionSupplier);
-        }
-        final Rect bounds = new Rect(mTaskInfo.configuration.windowConfiguration.getBounds());
-        final float cornerRadius = mResult != null ? mResult.mCornerRadius : 0f;
-        mGlassBlurUnderlay.apply(
-                taskSurface,
-                bounds,
-                RetroUiWindowStyle.blurRadiusPx(mContext, hasGlobalFocus),
-                cornerRadius);
     }
 
     private boolean isCaptionVisible() {
@@ -2000,10 +1972,6 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         mExclusionRegionListener.onExclusionRegionDismissed(mTaskInfo.taskId);
         disposeResizeVeil();
         disposeStatusBarInputLayer();
-        if (mGlassBlurUnderlay != null) {
-            mGlassBlurUnderlay.release();
-            mGlassBlurUnderlay = null;
-        }
         if (mWindowDecorViewHolder != null) {
             mWindowDecorViewHolder.close();
             mWindowDecorViewHolder = null;
