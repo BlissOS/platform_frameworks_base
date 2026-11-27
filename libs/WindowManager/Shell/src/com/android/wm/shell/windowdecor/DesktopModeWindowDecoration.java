@@ -688,7 +688,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                     finishT, mContext, taskSurface, pkg, hasGlobalFocus);
         }
         if (RetroUiWindowStyle.shouldSkipBlackTaskFill(mContext)
-                && !RetroUiWindowStyle.isAlphaDenied(pkg)) {
+                && !RetroUiWindowStyle.isAlphaDenied(mContext, pkg)) {
             final SurfaceControl.Transaction clear = mSurfaceControlTransactionSupplier.get();
             clear.unsetColor(taskSurface);
             clear.apply();

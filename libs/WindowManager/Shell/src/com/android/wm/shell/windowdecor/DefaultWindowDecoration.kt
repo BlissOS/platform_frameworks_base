@@ -492,7 +492,7 @@ constructor(
         }
         if (
             RetroUiWindowStyle.shouldSkipBlackTaskFill(context) &&
-                !RetroUiWindowStyle.isAlphaDenied(pkg)
+                !RetroUiWindowStyle.isAlphaDenied(context, pkg)
         ) {
             val clear = surfaceControlTransactionSupplier.invoke()
             clear.unsetColor(taskSurface)
